@@ -240,7 +240,7 @@ export function buildVillage() {
     b.add('glow', turned([[0, 0], [r * 0.8, h * 0.1], [r, h * 0.28], [r * 0.62, h * 0.6], [r * 0.16, h * 0.9], [0, h]], 16, 24), c1, null, { hdr: k, top: c2 });
     return b.build(mats, new THREE.Group()).glow;
   };
-  const outer = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false });
+  const outer = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.86, depthWrite: false });
   const flames = [[0, 0, 0.062, 0.21, '#ff7a1c', '#ff3d0a', 2.2], [0.03, 0.012, 0.034, 0.13, '#ff8a22', '#ff4a10', 2.2], [-0.032, 0.008, 0.032, 0.12, '#ff8a22', '#ff4a10', 2.2], [0, 0.03, 0.036, 0.12, '#ffe08a', '#ffb02e', 3]].map(([x, z, r, h, a, b, k]) => {
     const m = flameGeo(r, h, a, b, k); m.position.set(x, 0, z); fire.add(m);
     if (k < 3) { m.material = outer; m.renderOrder = 2; } // see-through outer flame over a bright core

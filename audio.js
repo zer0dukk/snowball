@@ -47,3 +47,12 @@ export function tinkle(k) { // glassy sparkle while shaking, only when sound is 
   ding([89, 91, 93, 96, 98, 101][Math.floor(Math.random() * 6)], lastT, Math.min(0.06, 0.02 + k * 0.03));
 }
 export function hush(h) { if (ctx) h ? ctx.suspend() : ctx.resume(); }
+export function click(low = 1) { // the snap of a switch
+  if (!ctx) init();
+  ctx.resume();
+  if (ctx.state !== 'running' && navigator.userActivation && !navigator.userActivation.isActive) return;
+  const t = ctx.currentTime, n = ctx.createBufferSource(), b = ctx.createBuffer(1, 1200, ctx.sampleRate), d = b.getChannelData(0), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  for (let i = 0; i < 1200; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 130);
+  n.buffer = b; f.type = 'bandpass'; f.frequency.value = 2100 * low; f.Q.value = 1.4; g.gain.value = 0.35;
+  n.connect(f).connect(g).connect(ctx.destination); n.start(t);
+}

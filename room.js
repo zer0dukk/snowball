@@ -1,6 +1,6 @@
 // Everything outside the glass: turned walnut base, table, cocoa, candle, and the blurred evening room.
 import * as THREE from 'three';
-import { Bag, T, rng, box, ball, cyl, cap, ring, turned, tube, grid, velvet, canvas, tex } from './kit.js';
+import { Bag, T, rng, box, ball, cyl, ring, turned, tube, grid, velvet, canvas, tex } from './kit.js';
 
 export const CENTER_Y = 2.33; // height of the glass centre above the globe's foot
 
@@ -25,7 +25,7 @@ export const ROOM_ENV = /* glsl */`
     return c;
   }`;
 
-function wood(w, h, base, dark, light, seed, planks = 0) {
+export function wood(w, h, base, dark, light, seed, planks = 0) {
   const r = rng(seed);
   return canvas(w, h, c => {
     c.fillStyle = base; c.fillRect(0, 0, w, h);
@@ -63,7 +63,7 @@ export function buildBase(mats) {
   for (let i = 0; i < 88; i++) { const a = i / 88 * Math.PI * 2; b.add('metal', ball(0.019, 10, 8), '#edc377', T(Math.sin(a) * 1.562, 0.69, Math.cos(a) * 1.562)); }
   // little brass leaves inlaid around the base (gap for the plaque)
   for (let i = 0; i < 26; i++) {
-    const a = i / 26 * Math.PI * 2; if (Math.cos(a) > 0.86 || Math.abs(a - Math.PI / 2) < 0.12) continue;
+    const a = i / 26 * Math.PI * 2; if (Math.cos(a) > 0.86 || Math.abs(a - Math.PI / 2) < 0.12 || (a > 0.4 && a < 0.95)) continue;
     b.push(T(Math.sin(a) * 1.633, 0.46, Math.cos(a) * 1.633, -0.13, a, 0, 1));
     for (const s of [-1, 1]) b.add('metal', ball(0.05, 12, 8), '#cf9d50', T(s * 0.042, 0, 0, 0, 0, s * 0.75, [0.42, 1, 0.16]));
     b.add('metal', ball(0.05, 12, 8), '#cf9d50', T(0, 0.035, 0, 0, 0, 0, [0.42, 1.1, 0.16]));
@@ -107,7 +107,24 @@ export function buildBase(mats) {
   for (const s of [-1, 1]) kb.add('metal', ring(0.075, 0.024, 12, 28), '#e2b160', T(0.24, s * 0.085, 0, 0, 0, 0, [0.85, 1, 1]));
   kb.add('metal', ball(0.036, 14, 10), '#e2b160', T(0.22, 0, 0));
   kb.build(mats, key); key.position.set(1.63, 0.46, 0); g.add(key);
-  return { g, key, drawPlaque };
+  // the music box's own little stop lever: a brass plate, a note, and a knob that slides in a slot
+  const music = new THREE.Group(), mb = new Bag(), MA = 0.66;
+  music.position.set(Math.sin(MA) * 1.652, 0.462, Math.cos(MA) * 1.652);
+  music.rotation.set(-0.13, MA, 0, 'YXZ');
+  mb.add('brass', box(0.46, 0.37, 0.05, 0.024, 4), '#a8742f').add('brass', box(0.42, 0.33, 0.05, 0.02, 4), '#f2cb82', T(0, 0, 0.008));
+  for (const x of [-1, 1]) for (const y of [-1, 1]) mb.add('brass', ball(0.014, 10, 8), '#b98238', T(x * 0.178, y * 0.133, 0.034, 0, 0, 0, [1, 1, 0.5]));
+  mb.add('matte', box(0.25, 0.05, 0.012, 0.024, 4), '#2c1a10', T(0, -0.093, 0.031), { low: 1 });
+  mb.build({ ...mats, brass: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.4 }) }, music);
+  const noteMat = new THREE.MeshStandardMaterial({ color: '#4a2a14', roughness: 0.5, emissive: '#ff8a1e', emissiveIntensity: 0 });
+  const nb = new Bag();
+  for (const x of [-0.052, 0.052]) nb.add('n', ball(0.031, 18, 12), '#fff', T(x - 0.012, 0.004 + x * 0.12, 0.038, 0, 0, 0.35, [1.15, 0.82, 0.4])).add('n', box(0.013, 0.115, 0.014, 0.005), '#fff', T(x + 0.016, 0.062 + x * 0.12, 0.038));
+  nb.add('n', box(0.118, 0.03, 0.014, 0.005), '#fff', T(0.016, 0.115, 0.038, 0, 0, 0.12));
+  nb.build({ n: noteMat }, music);
+  const knob = new THREE.Group(), kn = new Bag();
+  kn.add('metal', cyl(0.014, 0.018, 0.06, 14), '#c08a3e', T(0, 0, 0.03, Math.PI / 2, 0, 0)).add('gloss', ball(0.036, 22, 16), '#fff0d2', T(0, 0, 0.068));
+  kn.build(mats, knob); knob.position.set(-0.085, -0.093, 0.03); music.add(knob);
+  g.add(music);
+  return { g, key, drawPlaque, music, knob, noteMat };
 }
 
 export function buildRoom(mats) {
@@ -157,7 +174,7 @@ export function buildRoom(mats) {
     for (let i = 0; i < 64; i++) { const t = i / 63, a = i * 2.39996, y = -0.17 + t * 0.42, r = 0.185 * Math.sin(Math.PI * (0.16 + 0.8 * t)) + 0.02; b.add('matte', ball(0.058, 9, 7), i % 3 ? '#8d5b39' : '#a87048', T(Math.cos(a) * r, y, Math.sin(a) * r, 0, -a, 0.45, [1, 0.32, 0.8]), { low: 0.7 }); }
     b.pop();
   }
-  for (let i = 0; i < 3; i++) b.add('matte', cyl(0.055, 0.055, 1.0, 14), ['#9a5a32', '#ab683c', '#8b4f2c'][i], T(2.62 + (i - 1) * 0.115, i === 1 ? 0.14 : 0.055, 1.75, Math.PI / 2, 0, 0.75).multiply(T(0, 0, 0)));
+  for (let i = 0; i < 3; i++) b.add('matte', cyl(0.055, 0.055, 1.0, 14), ['#9a5a32', '#ab683c', '#8b4f2c'][i], T(2.62 + (i - 1) * 0.115, i === 1 ? 0.14 : 0.055, 1.75, Math.PI / 2, 0, 0.75));
   b.build(mats, room);
 
   // blurred room wall + evening window (painted in the shader, already out of focus)
